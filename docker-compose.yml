@@ -1,0 +1,140 @@
+version: '3.8'
+
+services:
+  # Database Container (MariaDB)
+  mariadb-db:
+    image: mariadb:10.11
+    container_name: mariadb-db
+    ports:
+      - "3307:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+    volumes:
+      - ./mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "--host=127.0.0.1", "--user=root", "--password=rootpassword", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - microservice-network
+
+  # 1. Customer Service
+  customer-service:
+    build: ./customer-service
+    container_name: customer-service
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb-db:3306/customer_db?createDatabaseIfNotExist=true&retriesAllDown=10&retryInterval=2
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - JWT_SECRET=ecommerce-microservices-jwt-secret-key-change-in-production
+    depends_on:
+      mariadb-db:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+  # 2. Product Service
+  product-service:
+    build: ./product-service
+    container_name: product-service
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb-db:3306/product_db?createDatabaseIfNotExist=true&retriesAllDown=10&retryInterval=2
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - JWT_SECRET=ecommerce-microservices-jwt-secret-key-change-in-production
+    depends_on:
+      mariadb-db:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+  # 3. Inventory Service
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb-db:3306/inventory_db?createDatabaseIfNotExist=true&retriesAllDown=10&retryInterval=2
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - JWT_SECRET=ecommerce-microservices-jwt-secret-key-change-in-production
+    depends_on:
+      mariadb-db:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+  # 4. Payment Service
+  payment-service:
+    build: ./payment-service
+    container_name: payment-service
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb-db:3306/payment_db?createDatabaseIfNotExist=true&retriesAllDown=10&retryInterval=2
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - JWT_SECRET=ecommerce-microservices-jwt-secret-key-change-in-production
+    depends_on:
+      mariadb-db:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+  # 5. Order Service (Orchestrator)
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb-db:3306/order_db?createDatabaseIfNotExist=true&retriesAllDown=10&retryInterval=2
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - JWT_SECRET=ecommerce-microservices-jwt-secret-key-change-in-production
+    depends_on:
+      mariadb-db:
+        condition: service_healthy
+      customer-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+    networks:
+      - microservice-network
+
+  # 6. Auth Service
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb-db:3306/auth_db?createDatabaseIfNotExist=true&retriesAllDown=10&retryInterval=2
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - JWT_SECRET=ecommerce-microservices-jwt-secret-key-change-in-production
+    depends_on:
+      mariadb-db:
+        condition: service_healthy
+    networks:
+      - microservice-network
+
+  # Nginx Load Balancer / Reverse Proxy
+  nginx-lb:
+    image: nginx:alpine
+    container_name: nginx-lb
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - customer-service
+      - product-service
+      - inventory-service
+      - payment-service
+      - order-service
+      - auth-service
+    networks:
+      - microservice-network
+
+networks:
+  microservice-network:
+    driver: bridge

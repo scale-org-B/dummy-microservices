@@ -1,0 +1,7 @@
+/home/shahdil/Downloads/dump/inventory-service/src/main/java/com/example/inventory/InventoryServiceApplication.java
+/home/shahdil/Downloads/dump/inventory-service/src/main/java/com/example/inventory/controller/InventoryController.java
+/home/shahdil/Downloads/dump/inventory-service/src/main/java/com/example/inventory/filter/HostnameHeaderFilter.java
+/home/shahdil/Downloads/dump/inventory-service/src/main/java/com/example/inventory/filter/JwtAuthFilter.java
+/home/shahdil/Downloads/dump/inventory-service/src/main/java/com/example/inventory/model/Inventory.java
+/home/shahdil/Downloads/dump/inventory-service/src/main/java/com/example/inventory/repository/InventoryRepository.java
+/home/shahdil/Downloads/dump/inventory-service/src/main/java/com/example/inventory/util/JwtUtil.java
